@@ -1,6 +1,7 @@
 // Self-hosted GPU models on RunPod Serverless. model.upstream_id = the RunPod endpoint id.
 // Your endpoint's handler receives {input} and should return output JSON in the same shape
-// customers get (e.g. {"images":[{"url":...}]} or {"video":{"url":...}}). URLs are re-hosted.
+// customers get (e.g. {"images":[{"url":...}]} or {"video":{"url":...}}). http(s) and data: URLs are
+// re-hosted to our storage. Bad customer input: return {"user_error": "..."}. A "timings" key is logged, not returned.
 import { config } from "../config.js";
 import { UserError } from "../storage.js";
 import { sleep, type Provider } from "./types.js";
@@ -27,8 +28,11 @@ export const runpodProvider: Provider = {
         const st = await call(`${model.upstream_id}/status/${job.id}`);
         if (st.status === "COMPLETED") {
           const out = st.output as Record<string, unknown> | undefined;
-          if (out && typeof out === "object" && "error" in out) throw new UserError(String(out.error));
-          return (out ?? {}) as Record<string, unknown>;
+          // Handlers report bad customer input as {"user_error": "..."} (a plain "error" key makes RunPod fail the job)
+          if (out && typeof out === "object" && "user_error" in out) throw new UserError(String(out.user_error));
+          const { timings, ...rest } = (out ?? {}) as Record<string, unknown>;
+          if (timings) ctx.log(`gpu timings ${JSON.stringify(timings)}`);
+          return rest;
         }
         if (st.status === "FAILED") throw new Error(`RunPod job failed: ${st.error ?? "unknown"}`);
         if (st.status === "CANCELLED" || st.status === "TIMED_OUT") throw new Error(`RunPod job ${st.status}`);

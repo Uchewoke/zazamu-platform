@@ -20,6 +20,13 @@ const EXT: Record<string, string> = {
 
 /** Copy every upstream file URL in the output to our storage, so customers only see our URLs. */
 async function rehost(value: unknown, requestId: string, counter = { n: 0 }): Promise<unknown> {
+  // Self-hosted GPU workers return files inline as data URLs (they hold no storage keys)
+  const dataUrl = typeof value === "string" ? value.match(/^data:([\w.+-]+\/[\w.+-]+);base64,(.*)$/s) : null;
+  if (dataUrl) {
+    const buf = Buffer.from(dataUrl[2], "base64");
+    if (buf.length > config.maxOutputBytes) throw new Error("Output file too large");
+    return upload(`${requestId}/${counter.n++}.${EXT[dataUrl[1]] ?? "bin"}`, buf, dataUrl[1]);
+  }
   if (typeof value === "string" && /^https?:\/\//.test(value) && !value.startsWith(config.storage.publicUrl)) {
     const { buf, contentType } = await fetchBytes(value);
     const ext = EXT[contentType] ?? value.split("?")[0].split(".").pop()?.slice(0, 5) ?? "bin";

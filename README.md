@@ -76,9 +76,22 @@ from requests where status = 'COMPLETED' group by 1;
 
 ## Self-hosting a model on RunPod
 
-1. Build a RunPod Serverless worker whose handler takes the model input and returns output JSON in the shape you want customers to get (e.g. `{"images":[{"url": "…"}]}`). Returning `{"error": "…"}` fails the request with that message.
-2. Create a Serverless endpoint from it and copy the endpoint id.
-3. Add a `models` row with `provider = 'runpod'` and `upstream_id = '<endpoint id>'`.
+GPU workers live in `gpu/<model>/` (Dockerfile + `handler.py`). The first one is `gpu/birefnet`: BiRefNet background removal (MIT license), catalog id `zazamu/birefnet`.
+
+Handler contract:
+- Receives `job["input"]`: the customer input, already validated by the API.
+- Returns output JSON in the shape customers get, e.g. `{"image": {"url": "…"}}`. File URLs may be `https://` or inline `data:<type>;base64,…`. The platform worker copies both to our storage, so GPU workers need no storage keys.
+- For bad customer input, return `{"user_error": "message"}`. The customer sees the message and is refunded. Don't use an `error` key: RunPod treats that as a crash.
+- An optional `timings` object is logged by the platform worker and not returned to customers.
+
+Deploy a GPU worker:
+1. RunPod → Serverless → New Endpoint → **GitHub repo** → this repo, branch `main`, Dockerfile path `gpu/birefnet/Dockerfile`, build context `gpu/birefnet`.
+2. GPU: 16 GB (e.g. RTX A4000 / 4000 Ada) is plenty. Active (min) workers 0, max workers 2, idle timeout about 5 s. With 0 active workers you pay nothing while idle.
+3. Copy the endpoint id, then enable the model:
+   ```sql
+   update public.models set upstream_id = '<endpoint id>', enabled = true where id = 'zazamu/birefnet';
+   ```
+4. Put `RUNPOD_API_KEY` in `worker/.env` and restart the worker.
 
 Check each model's license before selling it (FLUX.1 [schnell], BiRefNet and Wan 2.x allow commercial use; FLUX.1 [dev] does not without a license).
 
@@ -97,4 +110,3 @@ Check each model's license before selling it (FLUX.1 [schnell], BiRefNet and Wan
 - Ad studio (Zazamu) calls this API instead of fal directly
 - Signed webhooks, sync `/run` endpoint, file upload endpoint
 - Per-key spend limits, usage export, invoices
-- First self-hosted model on RunPod (BiRefNet is a good candidate: small, popular, MIT)

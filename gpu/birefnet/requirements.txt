@@ -1,0 +1,7 @@
+runpod>=1.7,<2
+transformers>=4.42,<5
+timm>=1.0,<2
+kornia>=0.7
+einops>=0.8
+requests>=2.31
+pillow>=10
