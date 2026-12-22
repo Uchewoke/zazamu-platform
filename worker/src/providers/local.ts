@@ -46,7 +46,7 @@ async function kenBurns(input: Record<string, unknown>, ctx: RunContext) {
     ctx.log((e as Error).message);
     throw new UserError("Could not read the image. Use a JPG, PNG or WEBP URL.");
   }
-  const url = await upload(`outputs/${ctx.requestId}/video.mp4`, await readFile(out), "video/mp4");
+  const url = await upload(`${ctx.requestId}/video.mp4`, await readFile(out), "video/mp4");
   return { video: { url, content_type: "video/mp4", file_name: "video.mp4", width: w, height: h, duration } };
 }
 

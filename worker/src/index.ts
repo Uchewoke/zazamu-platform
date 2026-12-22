@@ -23,7 +23,7 @@ async function rehost(value: unknown, requestId: string, counter = { n: 0 }): Pr
   if (typeof value === "string" && /^https?:\/\//.test(value) && !value.startsWith(config.storage.publicUrl)) {
     const { buf, contentType } = await fetchBytes(value);
     const ext = EXT[contentType] ?? value.split("?")[0].split(".").pop()?.slice(0, 5) ?? "bin";
-    return upload(`outputs/${requestId}/${counter.n++}.${ext}`, buf, contentType);
+    return upload(`${requestId}/${counter.n++}.${ext}`, buf, contentType);
   }
   if (Array.isArray(value)) {
     const out = [];
