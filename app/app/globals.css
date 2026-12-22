@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+:root {
+  --accent: #4f46e5;
+}
+
+body {
+  @apply bg-neutral-50 text-neutral-900 antialiased;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center rounded-lg px-5 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 bg-neutral-900 text-white hover:bg-neutral-700;
+}
+.btn-secondary {
+  @apply inline-flex items-center justify-center rounded-lg px-5 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 border border-neutral-300 bg-white hover:bg-neutral-100;
+}
+.card {
+  @apply rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm;
+}
+.input {
+  @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 outline-none focus:border-neutral-900;
+}
+.label {
+  @apply mb-1 block text-sm font-medium text-neutral-700;
+}
+.code {
+  @apply overflow-x-auto rounded-lg bg-neutral-900 p-4 font-mono text-sm leading-relaxed text-neutral-100;
+}
+.th {
+  @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500;
+}
+.td {
+  @apply border-t border-neutral-100 px-3 py-2 text-sm;
+}
