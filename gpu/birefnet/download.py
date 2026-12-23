@@ -3,5 +3,10 @@
 import os
 from transformers import AutoModelForImageSegmentation
 
-AutoModelForImageSegmentation.from_pretrained(os.environ.get("MODEL_ID", "ZhengPeng7/BiRefNet"), trust_remote_code=True)
+# trust_remote_code runs the model repo's own Python, so pin it to a reviewed commit (MODEL_REVISION).
+AutoModelForImageSegmentation.from_pretrained(
+    os.environ.get("MODEL_ID", "ZhengPeng7/BiRefNet"),
+    revision=os.environ["MODEL_REVISION"],
+    trust_remote_code=True,
+)
 print("BiRefNet weights cached")

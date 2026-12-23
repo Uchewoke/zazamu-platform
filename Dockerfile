@@ -9,6 +9,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Bake the model into the image (fast, offline cold starts)
 ENV HF_HOME=/models
 ENV MODEL_ID=ZhengPeng7/BiRefNet
+# Pinned Hugging Face commit (the model ships its own Python code). Update deliberately after reviewing changes.
+ENV MODEL_REVISION=ee8863f3d5a45cee9a24359528309b5b8b8ced06
 COPY gpu/birefnet/download.py ./
 RUN python download.py
 ENV HF_HUB_OFFLINE=1

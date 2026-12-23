@@ -30,7 +30,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_float32_matmul_precision("high")
 
 # Loaded once per worker (cold start), reused for every job
-model = AutoModelForImageSegmentation.from_pretrained(MODEL_ID, trust_remote_code=True)
+model = AutoModelForImageSegmentation.from_pretrained(MODEL_ID, revision=os.environ["MODEL_REVISION"], trust_remote_code=True)
 model.to(DEVICE).eval()
 if DEVICE == "cuda":
     model.half()
