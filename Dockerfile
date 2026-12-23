@@ -2,14 +2,21 @@
 #   WORKER=birefnet      BiRefNet background removal (default)      weights baked in
 #   WORKER=flux-schnell  FLUX.1 [schnell] text-to-image             weights from RunPod's model cache (endpoint "Model" field)
 #   WORKER=wan-2.2-5b    Wan 2.2 TI2V-5B text/image-to-video        weights from RunPod's model cache (endpoint "Model" field)
+#   WORKER=kokoro        Kokoro-82M text-to-speech (English)        weights baked in
 # Lives at the repo root so RunPod's GitHub builder uses its defaults (Dockerfile path "Dockerfile", context = repo root).
 FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+# espeak-ng: pronunciation fallback for Kokoro's text-to-phoneme step
+RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY gpu/birefnet/requirements.txt birefnet/requirements.txt
 COPY gpu/flux-schnell/requirements.txt flux-schnell/requirements.txt
 COPY gpu/wan-2.2-5b/requirements.txt wan-2.2-5b/requirements.txt
-RUN pip install --no-cache-dir -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt
+COPY gpu/kokoro/requirements.txt kokoro/requirements.txt
+RUN pip install --no-cache-dir -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt
+# English language model for Kokoro's text processing (installed now so workers never download it)
+RUN python -m spacy download en_core_web_sm
 
 # Models baked into the image, pinned to reviewed Hugging Face commits. Update deliberately.
 ENV HF_HOME=/models
@@ -23,16 +30,21 @@ ENV FLUX_MODEL_ID=black-forest-labs/FLUX.1-schnell
 ENV FLUX_MODEL_REVISION=169573f54945f633efbe126a40a5676b4228363c
 ENV WAN_MODEL_ID=Wan-AI/Wan2.2-TI2V-5B-Diffusers
 ENV WAN_MODEL_REVISION=b8fff7315c768468a5333511427288870b2e9635
+ENV KOKORO_MODEL_ID=hexgrad/Kokoro-82M
+ENV KOKORO_MODEL_REVISION=f3ff3571791e39611d31c381e3a41a3af07b4987
 
 COPY gpu/birefnet/download.py birefnet/download.py
 RUN python birefnet/download.py
 COPY gpu/flux-schnell/download.py flux-schnell/download.py
 RUN python flux-schnell/download.py
+COPY gpu/kokoro/download.py kokoro/download.py
+RUN python kokoro/download.py
 ENV HF_HUB_OFFLINE=1
 ENV TRANSFORMERS_OFFLINE=1
 
 COPY gpu/birefnet/handler.py birefnet/handler.py
 COPY gpu/flux-schnell/handler.py flux-schnell/handler.py
 COPY gpu/wan-2.2-5b/handler.py wan-2.2-5b/handler.py
+COPY gpu/kokoro/handler.py kokoro/handler.py
 ENV WORKER=birefnet
 CMD ["sh", "-c", "exec python -u /app/$WORKER/handler.py"]

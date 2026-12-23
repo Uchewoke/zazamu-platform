@@ -8,7 +8,7 @@ export type Model = {
   description: string;
   category: string;
   provider: "runpod" | "local";
-  price_unit: "request" | "image" | "megapixel" | "second";
+  price_unit: "request" | "image" | "megapixel" | "second" | "1k_characters";
   price_usd: number;
   input_schema: Record<string, unknown>;
   example_input: Record<string, unknown>;
@@ -86,6 +86,8 @@ export function unitsFor(model: Model, input: Record<string, unknown>): number {
     }
     case "second":
       return Math.max(1, Number(input.duration ?? 5));
+    case "1k_characters": // text-to-speech: per 1,000 characters of input text, rounded up to 10 characters
+      return Math.max(0.01, Math.ceil(String(input.text ?? "").length / 10) / 100);
   }
 }
 

@@ -1,0 +1,5 @@
+runpod>=1.7,<2
+kokoro>=0.9.4,<1
+misaki[en]>=0.9.4,<1
+imageio-ffmpeg>=0.5
+soundfile>=0.12

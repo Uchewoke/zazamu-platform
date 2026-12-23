@@ -63,7 +63,7 @@ Models are rows in the `models` table; see `supabase/migrations/002_seed_models.
 
 - `id`: the public id customers call (`/api/v1/queue/<id>`)
 - `provider` + `upstream_id`: where it runs (RunPod endpoint id, or local handler name)
-- `price_unit` + `price_usd`: what customers pay; `cost_usd`: what it costs you (for margin reports)
+- `price_unit` + `price_usd`: what customers pay (`request`, `image`, `megapixel`, `second`, `1k_characters`); `cost_usd`: what it costs you (for margin reports)
 - `input_schema`: JSON Schema with `additionalProperties: false`, so customers can't pass upstream options you don't sell
 - `fixed_input`: values always sent upstream (e.g. a setting customers may not change)
 
@@ -82,6 +82,7 @@ GPU worker code lives in `gpu/<worker>/` (`handler.py`, `requirements.txt`, `dow
 | `zazamu/birefnet` | `birefnet` (default) | 16 GB | Baked into the image |
 | `zazamu/flux-schnell` | `flux-schnell` | 48 GB | RunPod model cache (endpoint **Model** field) |
 | `zazamu/wan-2.2-5b` | `wan-2.2-5b` | 48 GB | RunPod model cache (no token needed); endpoint execution timeout 30 min |
+| `zazamu/kokoro-tts` | `kokoro` | 16 GB | Baked into the image |
 
 Handler contract:
 - Receives `job["input"]`: the customer input, already validated by the API.
