@@ -15,7 +15,7 @@ insert into public.models (id, name, description, category, provider, upstream_i
     }
   }',
   '{}',
-  '{"image_url": "https://storage.googleapis.com/falserverless/model_tests/remove_background/elephant.jpg"}',
+  '{"image_url": "https://ltcovmkfkxdwhgusmyqu.supabase.co/storage/v1/object/public/outputs/examples/sample-product.jpg"}',
   false, 15
 )
 on conflict (id) do update set

@@ -23,6 +23,5 @@ export const config = {
   maxOutputBytes: Number(env("MAX_OUTPUT_BYTES", String(500 * 1024 * 1024))),
 
   // Providers (leave a key empty to disable that provider)
-  falKey: env("FAL_KEY"),
   runpodKey: env("RUNPOD_API_KEY"),
 };

@@ -7,11 +7,10 @@ import { config } from "./config.js";
 import { claimNext, getModel, refund, requeueStuck, updateRequest, type RequestRow } from "./db.js";
 import { assertPublicUrl, fetchBytes, upload, UserError } from "./storage.js";
 import type { Provider } from "./providers/types.js";
-import { falProvider } from "./providers/fal.js";
 import { runpodProvider } from "./providers/runpod.js";
 import { localProvider } from "./providers/local.js";
 
-const PROVIDERS: Record<string, Provider> = { fal: falProvider, runpod: runpodProvider, local: localProvider };
+const PROVIDERS: Record<string, Provider> = { runpod: runpodProvider, local: localProvider };
 
 const EXT: Record<string, string> = {
   "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif",
@@ -118,7 +117,7 @@ async function main() {
   for (const k of ["supabaseUrl", "supabaseServiceKey"] as const) {
     if (!config[k]) throw new Error(`Missing config: ${k}. Fill in worker/.env`);
   }
-  const enabled = ["local", config.falKey && "fal", config.runpodKey && "runpod"].filter(Boolean).join(", ");
+  const enabled = ["local", config.runpodKey && "runpod"].filter(Boolean).join(", ");
   console.log(`Worker started (concurrency ${config.concurrency}; providers: ${enabled})`);
 
   setInterval(() => {

@@ -1,13 +1,12 @@
 # Zazamu Platform
 
-A generative media API, in the same spirit as fal.ai: developers get an API key, call image and video models over one REST API, and pay per use from a prepaid balance.
+A generative media API: developers get an API key, call image and video models over one REST API, and pay per use from a prepaid balance.
 
-It's a **hybrid** platform. Each model in the catalog runs on one provider:
+We run every model ourselves. Each model in the catalog runs on one provider:
 
 | Provider | What it is | When to use it |
 |---|---|---|
-| `fal` | Resell a model hosted on fal.ai | Brand-name or closed models (Kling, Seedream…), or anything before you have volume |
-| `runpod` | Your own model on RunPod Serverless GPUs | Open models with steady volume, where self-hosting beats fal's price |
+| `runpod` | Your own model on RunPod Serverless GPUs | Open models (image, background removal, video…) that need a GPU; you pay only while a request runs |
 | `local` | Runs inside the worker on CPU | Cheap utilities (FFmpeg, image processing); also lets you test end to end with no GPU spend |
 
 Customers never see which provider ran their request, and output files are copied to your own storage.
@@ -15,7 +14,7 @@ Customers never see which provider ran their request, and output files are copie
 ```
 zazamu-platform/
 ├── app/        Next.js (deploy to Vercel): public API /api/v1, dashboard, playground, docs, Stripe top-ups
-├── worker/     Node worker (Docker; Railway/Fly/Render): runs queued requests on fal / RunPod / local
+├── worker/     Node worker (Docker; Railway/Fly/Render): runs queued requests on RunPod / local
 └── supabase/   Schema + model catalog
 ```
 
@@ -30,7 +29,7 @@ POST /api/v1/queue/{model}   (Authorization: Key zz_live_…)
 
 worker (polls the requests table)
   4. claim_next_request() → IN_PROGRESS
-  5. provider.run(): fal queue / RunPod job / local handler
+  5. provider.run(): RunPod job / local handler
   6. copy every output file URL to our storage, mark COMPLETED, record our upstream cost
      on failure → FAILED + automatic refund; worker crash → retried, failed + refunded after 3 tries
   7. optional webhook POST {request_id, status}
@@ -56,17 +55,17 @@ You need Node 22 and FFmpeg.
    ```
 4. Sign in at http://localhost:3000, create an API key, and run **Ken Burns zoom** in the playground. It runs on the `local` provider, so it works without any GPU provider keys.
 
-To enable fal models, put `FAL_KEY` in `worker/.env` (with balance on your fal account). For RunPod models, set `RUNPOD_API_KEY`.
+For RunPod models, set `RUNPOD_API_KEY` in `worker/.env`.
 
 ## Add or change a model
 
 Models are rows in the `models` table; see `supabase/migrations/002_seed_models.sql`. For each model you set:
 
 - `id`: the public id customers call (`/api/v1/queue/<id>`)
-- `provider` + `upstream_id`: where it runs (fal endpoint id, RunPod endpoint id, or local handler name)
+- `provider` + `upstream_id`: where it runs (RunPod endpoint id, or local handler name)
 - `price_unit` + `price_usd`: what customers pay; `cost_usd`: what it costs you (for margin reports)
 - `input_schema`: JSON Schema with `additionalProperties: false`, so customers can't pass upstream options you don't sell
-- `fixed_input`: values always sent upstream (e.g. `{"enable_safety_checker": true}`)
+- `fixed_input`: values always sent upstream (e.g. a setting customers may not change)
 
 Margin check:
 ```sql
@@ -93,7 +92,7 @@ Deploy a GPU worker:
    ```
 4. Put `RUNPOD_API_KEY` in `worker/.env` and restart the worker.
 
-Check each model's license before selling it (FLUX.1 [schnell], BiRefNet and Wan 2.x allow commercial use; FLUX.1 [dev] does not without a license).
+Check each model's license before selling it (BiRefNet, FLUX.1 [schnell] and Wan 2.x allow commercial use; FLUX.1 [dev] does not without a license).
 
 ## Safeguards
 
@@ -102,11 +101,11 @@ Check each model's license before selling it (FLUX.1 [schnell], BiRefNet and Wan
 - Refunds are idempotent: a request can never be refunded twice.
 - Customer inputs are validated against the model's schema; unknown fields are rejected.
 - The worker refuses to fetch private/internal URLs (customer images, webhooks).
-- Upstream account errors (e.g. your fal balance running out) are never shown to customers. They see a generic failure and a refund, and the worker log has the details.
+- Upstream account errors (e.g. your RunPod balance running out) are never shown to customers. They see a generic failure and a refund, and the worker log has the details.
 - Each account has a concurrency limit (`accounts.max_concurrent`, default 10) and can be suspended (`accounts.suspended`).
 
 ## Roadmap
 
-- Ad studio (Zazamu) calls this API instead of fal directly
+- Ad studio (Zazamu) calls this API for its image and video steps
 - Signed webhooks, sync `/run` endpoint, file upload endpoint
 - Per-key spend limits, usage export, invoices

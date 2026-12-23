@@ -7,7 +7,7 @@ export type Model = {
   name: string;
   description: string;
   category: string;
-  provider: "fal" | "runpod" | "local";
+  provider: "runpod" | "local";
   price_unit: "request" | "image" | "megapixel" | "second";
   price_usd: number;
   input_schema: Record<string, unknown>;
@@ -61,7 +61,7 @@ export function validateInput(model: Model, input: unknown): { ok: true; input: 
   return { ok: true, input: copy };
 }
 
-// Megapixels for fal-style size presets
+// Megapixels for named image_size presets
 const SIZE_PRESETS: Record<string, [number, number]> = {
   square_hd: [1024, 1024], square: [512, 512],
   portrait_4_3: [768, 1024], portrait_16_9: [576, 1024],

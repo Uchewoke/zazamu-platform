@@ -24,10 +24,10 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto max-w-5xl px-6 pb-16">
-        <pre className="code">{`curl -X POST ${process.env.NEXT_PUBLIC_SITE_URL || "https://your-domain"}/api/v1/queue/flux/schnell \\
+        <pre className="code">{`curl -X POST ${process.env.NEXT_PUBLIC_SITE_URL || "https://your-domain"}/api/v1/queue/zazamu/ken-burns \\
   -H "Authorization: Key $ZAZAMU_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"prompt": "a ceramic mug on a sunlit table"}'`}</pre>
+  -d '{"image_url": "https://example.com/product.jpg"}'`}</pre>
       </section>
 
       {models.length > 0 && (

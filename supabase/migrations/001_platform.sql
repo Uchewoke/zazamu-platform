@@ -41,12 +41,12 @@ create index if not exists api_keys_account_idx on public.api_keys(account_id);
 
 -- ---------- MODELS (the catalog: what customers can call, at what price, run where) ----------
 create table if not exists public.models (
-  id             text primary key,             -- public id, e.g. "flux/schnell"
+  id             text primary key,             -- public id, e.g. "zazamu/birefnet"
   name           text not null,
   description    text not null default '',
   category       text not null check (category in ('text-to-image','image-to-image','image-to-video','text-to-video','audio','utility')),
-  provider       text not null check (provider in ('fal','runpod','local')),
-  upstream_id    text not null,                -- fal endpoint id, RunPod endpoint id, or local handler name
+  provider       text not null check (provider in ('runpod','local')),
+  upstream_id    text not null,                -- RunPod endpoint id, or local handler name
   price_unit     text not null check (price_unit in ('request','image','megapixel','second')),
   price_usd      numeric(12,6) not null,       -- what customers pay per unit
   cost_usd       numeric(12,6) not null default 0, -- what it costs us per unit (margin tracking)

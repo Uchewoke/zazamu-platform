@@ -3,7 +3,7 @@ import { config } from "./config.js";
 
 export type ModelRow = {
   id: string;
-  provider: "fal" | "runpod" | "local";
+  provider: "runpod" | "local";
   upstream_id: string;
   price_unit: string;
   cost_usd: number;

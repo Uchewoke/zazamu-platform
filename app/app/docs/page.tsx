@@ -25,18 +25,18 @@ export default function Docs() {
 
       <Section title="1. Submit a request">
         <p>POST the model&apos;s input as JSON. The price is charged from your balance now and refunded automatically if the run fails. You get a <code>request_id</code> back right away.</p>
-        <pre className="code">{`curl -X POST ${base}/queue/flux/schnell \\
+        <pre className="code">{`curl -X POST ${base}/queue/zazamu/ken-burns \\
   -H "Authorization: Key $ZAZAMU_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"prompt": "a ceramic mug on a sunlit table", "image_size": "square_hd"}'`}</pre>
+  -d '{"image_url": "https://ltcovmkfkxdwhgusmyqu.supabase.co/storage/v1/object/public/outputs/examples/sample-product.jpg", "aspect_ratio": "9:16"}'`}</pre>
         <pre className="code">{`HTTP/1.1 202 Accepted
 {
   "request_id": "6f1c…",
-  "model_id": "flux/schnell",
+  "model_id": "zazamu/ken-burns",
   "status": "IN_QUEUE",
   "output": null,
   "error": null,
-  "billing": { "units": 1.05, "price_usd": 0.0042, "refunded": false },
+  "billing": { "units": 1, "price_usd": 0.002, "refunded": false },
   "status_url": "${base}/requests/6f1c…",
   "cancel_url": "${base}/requests/6f1c…/cancel"
 }`}</pre>
@@ -49,7 +49,7 @@ export default function Docs() {
 {
   "request_id": "6f1c…",
   "status": "COMPLETED",
-  "output": { "images": [{ "url": "https://…/outputs/6f1c…/0.jpg", "width": 1024, "height": 1024 }] },
+  "output": { "video": { "url": "https://…/outputs/6f1c…/video.mp4", "width": 1080, "height": 1920, "duration": 5 } },
   …
 }`}</pre>
         <p className="text-sm text-neutral-600">Output file URLs are permanent and public (unguessable). Download and store them if you need them long term.</p>
@@ -57,7 +57,7 @@ export default function Docs() {
 
       <Section title="Webhooks (optional)">
         <p>Add <code>?webhook=https://your-server/hook</code> when submitting. When the request finishes we POST:</p>
-        <pre className="code">{`{ "request_id": "6f1c…", "model_id": "flux/schnell", "status": "COMPLETED" }`}</pre>
+        <pre className="code">{`{ "request_id": "6f1c…", "model_id": "zazamu/ken-burns", "status": "COMPLETED" }`}</pre>
         <p className="text-sm text-neutral-600">The webhook carries no output on purpose: fetch it from <code>/requests/{"{id}"}</code> with your key. That way a forged webhook can&apos;t feed you fake results.</p>
       </Section>
 
@@ -77,8 +77,8 @@ export async function run(model: string, input: object) {
   return req.output;
 }
 
-const out = await run("flux/schnell", { prompt: "a ceramic mug on a sunlit table" });
-console.log(out.images[0].url);`}</pre>
+const out = await run("zazamu/ken-burns", { image_url: "https://ltcovmkfkxdwhgusmyqu.supabase.co/storage/v1/object/public/outputs/examples/sample-product.jpg" });
+console.log(out.video.url);`}</pre>
       </Section>
 
       <Section title="Python">
@@ -97,7 +97,7 @@ def run(model, inp):
     if req["status"] != "COMPLETED": raise RuntimeError(req.get("error") or req["status"])
     return req["output"]
 
-print(run("flux/schnell", {"prompt": "a ceramic mug on a sunlit table"})["images"][0]["url"])`}</pre>
+print(run("zazamu/ken-burns", {"image_url": "https://ltcovmkfkxdwhgusmyqu.supabase.co/storage/v1/object/public/outputs/examples/sample-product.jpg"})["video"]["url"])`}</pre>
       </Section>
 
       <Section title="Other endpoints">
