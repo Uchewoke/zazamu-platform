@@ -1,0 +1,9 @@
+# Keep Docker build uploads small when building from the repo root
+**/node_modules
+**/.next
+**/.env
+**/.env.local
+.git
+app
+worker
+supabase
