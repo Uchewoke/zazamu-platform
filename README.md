@@ -75,24 +75,31 @@ from requests where status = 'COMPLETED' group by 1;
 
 ## Self-hosting a model on RunPod
 
-GPU worker code lives in `gpu/<model>/` (`handler.py`, `requirements.txt`, `download.py`); the image is built by the `Dockerfile` at the repo root, which RunPod uses by default. The first one is `gpu/birefnet`: BiRefNet background removal (MIT license), catalog id `zazamu/birefnet`.
+GPU worker code lives in `gpu/<worker>/` (`handler.py`, `requirements.txt`, `download.py`). The `Dockerfile` at the repo root (RunPod's default path) builds **one image containing every worker**; each RunPod endpoint picks its worker with the `WORKER` environment variable.
+
+| Catalog id | `WORKER` | GPU | Weights |
+|---|---|---|---|
+| `zazamu/birefnet` | `birefnet` (default) | 16 GB | Baked into the image |
+| `zazamu/flux-schnell` | `flux-schnell` | 48 GB | RunPod model cache (endpoint **Model** field) |
 
 Handler contract:
 - Receives `job["input"]`: the customer input, already validated by the API.
 - Returns output JSON in the shape customers get, e.g. `{"image": {"url": "…"}}`. File URLs may be `https://` or inline `data:<type>;base64,…`. The platform worker copies both to our storage, so GPU workers need no storage keys.
 - For bad customer input, return `{"user_error": "message"}`. The customer sees the message and is refunded. Don't use an `error` key: RunPod treats that as a crash.
 - An optional `timings` object is logged by the platform worker and not returned to customers.
+- Pin every Hugging Face model to a commit (`*_REVISION` in the Dockerfile).
 
 Deploy a GPU worker:
-1. RunPod → Serverless → New Endpoint → **GitHub repo** → this repo, branch `main`, Dockerfile path `Dockerfile` (the default). RunPod rebuilds on pushes to `main` and on new GitHub releases (`gh release create vX.Y.Z --generate-notes`).
-2. GPU: 16 GB (e.g. RTX A4000 / 4000 Ada) is plenty. Active (min) workers 0, max workers 2, idle timeout about 5 s. With 0 active workers you pay nothing while idle.
-3. Copy the endpoint id, then enable the model:
+1. RunPod → Serverless → New Endpoint → **GitHub repo** → this repo, branch `main`, Dockerfile path `Dockerfile` (the default). RunPod rebuilds every endpoint on pushes to `main` and on new GitHub releases.
+2. Environment variable `WORKER` (see the table). Active (min) workers 0, max workers 2, idle timeout about 5 s, **FlashBoot on** (cuts restarts from ~75 s to ~1–11 s). With 0 active workers you pay nothing while idle.
+3. Large gated models (FLUX): set the endpoint's **Model** field to the Hugging Face id (e.g. `black-forest-labs/FLUX.1-schnell`) and give it a Hugging Face token whose account has accepted the model's terms. RunPod caches the weights on its GPU hosts for free; they are mounted at `/runpod-volume/huggingface-cache/hub`. The token never goes in this repo.
+4. Copy the endpoint id, then enable the model:
    ```sql
-   update public.models set upstream_id = '<endpoint id>', enabled = true where id = 'zazamu/birefnet';
+   update public.models set upstream_id = '<endpoint id>', enabled = true where id = '<catalog id>';
    ```
-4. Put `RUNPOD_API_KEY` in `worker/.env` and restart the worker.
+5. `RUNPOD_API_KEY` in `worker/.env` needs Read/Write on every endpoint (a restricted key is fine). Restart the worker.
 
-Check each model's license before selling it (BiRefNet, FLUX.1 [schnell] and Wan 2.x allow commercial use; FLUX.1 [dev] does not without a license).
+Check each model's license before selling it (BiRefNet, FLUX.1 [schnell] and Wan 2.x allow commercial use; FLUX.1 [dev] does not without a license). FLUX output passes through an NSFW classifier; flagged images are returned black with `has_nsfw_concepts: true`.
 
 ## Safeguards
 

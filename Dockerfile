@@ -1,20 +1,33 @@
-# RunPod Serverless GPU worker: BiRefNet background removal (MIT license, ZhengPeng7/BiRefNet).
+# RunPod Serverless GPU workers (one image for all of them; each endpoint picks one with the WORKER env var):
+#   WORKER=birefnet      BiRefNet background removal (default)      weights baked in
+#   WORKER=flux-schnell  FLUX.1 [schnell] text-to-image             weights from RunPod's model cache (endpoint "Model" field)
 # Lives at the repo root so RunPod's GitHub builder uses its defaults (Dockerfile path "Dockerfile", context = repo root).
 FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
 
 WORKDIR /app
-COPY gpu/birefnet/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY gpu/birefnet/requirements.txt birefnet/requirements.txt
+COPY gpu/flux-schnell/requirements.txt flux-schnell/requirements.txt
+RUN pip install --no-cache-dir -r birefnet/requirements.txt -r flux-schnell/requirements.txt
 
-# Bake the model into the image (fast, offline cold starts)
+# Models baked into the image, pinned to reviewed Hugging Face commits. Update deliberately.
 ENV HF_HOME=/models
+# BiRefNet ships its own Python code (trust_remote_code), so the pin matters.
 ENV MODEL_ID=ZhengPeng7/BiRefNet
-# Pinned Hugging Face commit (the model ships its own Python code). Update deliberately after reviewing changes.
 ENV MODEL_REVISION=ee8863f3d5a45cee9a24359528309b5b8b8ced06
-COPY gpu/birefnet/download.py ./
-RUN python download.py
+ENV SAFETY_MODEL_ID=Falconsai/nsfw_image_detection
+ENV SAFETY_MODEL_REVISION=96cb0d0342c7afb80cab76ecc58b265fa44da256
+# FLUX: expected revision of the cached model (a mismatch is logged, not fatal)
+ENV FLUX_MODEL_ID=black-forest-labs/FLUX.1-schnell
+ENV FLUX_MODEL_REVISION=169573f54945f633efbe126a40a5676b4228363c
+
+COPY gpu/birefnet/download.py birefnet/download.py
+RUN python birefnet/download.py
+COPY gpu/flux-schnell/download.py flux-schnell/download.py
+RUN python flux-schnell/download.py
 ENV HF_HUB_OFFLINE=1
 ENV TRANSFORMERS_OFFLINE=1
 
-COPY gpu/birefnet/handler.py ./
-CMD ["python", "-u", "handler.py"]
+COPY gpu/birefnet/handler.py birefnet/handler.py
+COPY gpu/flux-schnell/handler.py flux-schnell/handler.py
+ENV WORKER=birefnet
+CMD ["sh", "-c", "exec python -u /app/$WORKER/handler.py"]
