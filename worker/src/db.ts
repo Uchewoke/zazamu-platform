@@ -8,6 +8,7 @@ export type ModelRow = {
   price_unit: string;
   cost_usd: number;
   fixed_input: Record<string, unknown>;
+  timeout_seconds: number | null; // per-model job limit (long video models); null = JOB_TIMEOUT_MS
 };
 
 export type RequestRow = {
@@ -42,7 +43,7 @@ export async function getModel(id: string): Promise<ModelRow> {
   if (hit && Date.now() - hit.at < 60_000) return hit.row;
   const { data, error } = await db
     .from("models")
-    .select("id, provider, upstream_id, price_unit, cost_usd, fixed_input")
+    .select("id, provider, upstream_id, price_unit, cost_usd, fixed_input, timeout_seconds")
     .eq("id", id)
     .single();
   if (error || !data) throw new Error(`Model ${id} not found`);
@@ -53,6 +54,12 @@ export async function getModel(id: string): Promise<ModelRow> {
 export async function updateRequest(id: string, patch: Record<string, unknown>) {
   const { error } = await db.from("requests").update(patch).eq("id", id);
   if (error) console.error(`[req ${id.slice(0, 8)}] update failed: ${error.message}`);
+}
+
+/** Keep a long-running request from looking stuck (the updated_at trigger fires); never revives a cancelled one. */
+export async function heartbeat(id: string) {
+  const { error } = await db.from("requests").update({ status: "IN_PROGRESS" }).eq("id", id).eq("status", "IN_PROGRESS");
+  if (error) console.error(`[req ${id.slice(0, 8)}] heartbeat failed: ${error.message}`);
 }
 
 export async function refund(id: string) {

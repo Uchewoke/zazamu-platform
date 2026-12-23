@@ -11,7 +11,7 @@ import ipaddress
 import os
 import socket
 import time
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 import runpod
@@ -62,11 +62,18 @@ def assert_public(url: str) -> None:
 
 
 def load_image(url: str) -> Image.Image:
-    assert_public(url)
     try:
-        with requests.get(url, stream=True, timeout=30) as r:
-            r.raise_for_status()
-            data = r.raw.read(MAX_BYTES + 1, decode_content=True)
+        for _ in range(5):  # follow redirects by hand so every hop is checked
+            assert_public(url)
+            with requests.get(url, stream=True, timeout=30, allow_redirects=False) as r:
+                if r.is_redirect and r.headers.get("location"):
+                    url = urljoin(url, r.headers["location"])
+                    continue
+                r.raise_for_status()
+                data = r.raw.read(MAX_BYTES + 1, decode_content=True)
+                break
+        else:
+            raise UserError("image_url redirected too many times")
     except requests.RequestException as e:
         raise UserError(f"Could not download image_url ({e.__class__.__name__})")
     if len(data) > MAX_BYTES:

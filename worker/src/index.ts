@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { config } from "./config.js";
-import { claimNext, getModel, refund, requeueStuck, updateRequest, type RequestRow } from "./db.js";
+import { claimNext, getModel, heartbeat, refund, requeueStuck, updateRequest, type RequestRow } from "./db.js";
 import { assertPublicUrl, fetchBytes, upload, UserError } from "./storage.js";
 import type { Provider } from "./providers/types.js";
 import { runpodProvider } from "./providers/runpod.js";
@@ -65,10 +65,13 @@ async function processRequest(req: RequestRow) {
   const log = (m: string) => console.log(`[req ${req.id.slice(0, 8)} ${req.model_id}] ${m}`);
   const dir = await mkdtemp(join(tmpdir(), `req-${req.id.slice(0, 8)}-`));
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), config.jobTimeoutMs);
+  let timer: NodeJS.Timeout | undefined;
+  // Stuck-request recovery requeues IN_PROGRESS rows untouched for 20 min; long jobs check in every minute
+  const beat = setInterval(() => void heartbeat(req.id), 60_000);
   const started = Date.now();
   try {
     const model = await getModel(req.model_id);
+    timer = setTimeout(() => timeout.abort(), model.timeout_seconds ? model.timeout_seconds * 1000 : config.jobTimeoutMs);
     const provider = PROVIDERS[model.provider];
     if (!provider) throw new Error(`Unknown provider ${model.provider}`);
     log(`running on ${model.provider} (attempt ${req.attempts})`);
@@ -97,6 +100,7 @@ async function processRequest(req: RequestRow) {
     await notify(req, "FAILED");
   } finally {
     clearTimeout(timer);
+    clearInterval(beat);
     await rm(dir, { recursive: true, force: true });
   }
 }

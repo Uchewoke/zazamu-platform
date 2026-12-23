@@ -81,6 +81,7 @@ GPU worker code lives in `gpu/<worker>/` (`handler.py`, `requirements.txt`, `dow
 |---|---|---|---|
 | `zazamu/birefnet` | `birefnet` (default) | 16 GB | Baked into the image |
 | `zazamu/flux-schnell` | `flux-schnell` | 48 GB | RunPod model cache (endpoint **Model** field) |
+| `zazamu/wan-2.2-5b` | `wan-2.2-5b` | 48 GB | RunPod model cache (no token needed); endpoint execution timeout 30 min |
 
 Handler contract:
 - Receives `job["input"]`: the customer input, already validated by the API.
@@ -88,6 +89,7 @@ Handler contract:
 - For bad customer input, return `{"user_error": "message"}`. The customer sees the message and is refunded. Don't use an `error` key: RunPod treats that as a crash.
 - An optional `timings` object is logged by the platform worker and not returned to customers.
 - Pin every Hugging Face model to a commit (`*_REVISION` in the Dockerfile).
+- Long-running models set `models.timeout_seconds` (e.g. 1800 for video). The platform worker sends a heartbeat every minute so stuck-request recovery never retries a job that is still running.
 
 Deploy a GPU worker:
 1. RunPod → Serverless → New Endpoint → **GitHub repo** → this repo, branch `main`, Dockerfile path `Dockerfile` (the default). RunPod rebuilds every endpoint on pushes to `main` and on new GitHub releases.

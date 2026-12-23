@@ -1,0 +1,11 @@
+runpod>=1.7,<2
+diffusers>=0.35,<1
+transformers>=4.42,<5
+accelerate>=1.0
+ftfy>=6
+sentencepiece>=0.2
+protobuf>=4
+imageio>=2.31
+imageio-ffmpeg>=0.5
+requests>=2.31
+pillow>=10
