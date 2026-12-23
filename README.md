@@ -85,7 +85,7 @@ Handler contract:
 - An optional `timings` object is logged by the platform worker and not returned to customers.
 
 Deploy a GPU worker:
-1. RunPod → Serverless → New Endpoint → **GitHub repo** → this repo, branch `main`, Dockerfile path `gpu/birefnet/Dockerfile`, build context left as the repo root. GPU Dockerfiles use paths from the repo root.
+1. RunPod → Serverless → New Endpoint → **GitHub repo** → this repo, branch `main`, Dockerfile path `gpu/birefnet/Dockerfile`. GPU Dockerfiles work whether the build context is the repo root or their own folder. RunPod builds only on a new **GitHub release** (not on push): `gh release create vX.Y.Z --generate-notes`.
 2. GPU: 16 GB (e.g. RTX A4000 / 4000 Ada) is plenty. Active (min) workers 0, max workers 2, idle timeout about 5 s. With 0 active workers you pay nothing while idle.
 3. Copy the endpoint id, then enable the model:
    ```sql
