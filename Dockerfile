@@ -15,8 +15,6 @@ COPY gpu/flux-schnell/requirements.txt flux-schnell/requirements.txt
 COPY gpu/wan-2.2-5b/requirements.txt wan-2.2-5b/requirements.txt
 COPY gpu/kokoro/requirements.txt kokoro/requirements.txt
 RUN pip install --no-cache-dir -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt
-# English language model for Kokoro's text processing (installed now so workers never download it)
-RUN python -m spacy download en_core_web_sm
 
 # Models baked into the image, pinned to reviewed Hugging Face commits. Update deliberately.
 ENV HF_HOME=/models
