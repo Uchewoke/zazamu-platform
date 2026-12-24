@@ -3,6 +3,7 @@
 #   WORKER=flux-schnell  FLUX.1 [schnell] text-to-image             weights from RunPod's model cache (endpoint "Model" field)
 #   WORKER=wan-2.2-5b    Wan 2.2 TI2V-5B text/image-to-video        weights from RunPod's model cache (endpoint "Model" field)
 #   WORKER=kokoro        Kokoro-82M text-to-speech (English)        weights baked in
+#   WORKER=esrgan        Real-ESRGAN x4plus image upscaling (2x/4x)  weights baked in
 # Lives at the repo root so RunPod's GitHub builder uses its defaults (Dockerfile path "Dockerfile", context = repo root).
 FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
 
@@ -14,8 +15,9 @@ COPY gpu/birefnet/requirements.txt birefnet/requirements.txt
 COPY gpu/flux-schnell/requirements.txt flux-schnell/requirements.txt
 COPY gpu/wan-2.2-5b/requirements.txt wan-2.2-5b/requirements.txt
 COPY gpu/kokoro/requirements.txt kokoro/requirements.txt
+COPY gpu/esrgan/requirements.txt esrgan/requirements.txt
 COPY gpu/constraints.txt constraints.txt
-RUN pip install --no-cache-dir -c constraints.txt -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt
+RUN pip install --no-cache-dir -c constraints.txt -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt -r esrgan/requirements.txt
 # kokoro -> misaki[en] pulls in spaCy's transformer plugin, which spaCy imports on every load and which
 # calls torch.jit.script (gone in torch 2.16). Kokoro uses the small non-transformer model, so remove it.
 RUN pip uninstall -y spacy-curated-transformers curated-transformers curated-tokenizers \
@@ -35,6 +37,10 @@ ENV WAN_MODEL_ID=Wan-AI/Wan2.2-TI2V-5B-Diffusers
 ENV WAN_MODEL_REVISION=b8fff7315c768468a5333511427288870b2e9635
 ENV KOKORO_MODEL_ID=hexgrad/Kokoro-82M
 ENV KOKORO_MODEL_REVISION=f3ff3571791e39611d31c381e3a41a3af07b4987
+# Real-ESRGAN weights come from the GitHub release; the build fails unless the SHA-256 matches.
+ENV ESRGAN_URL=https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+ENV ESRGAN_SHA256=4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1
+ENV ESRGAN_WEIGHTS=/models/esrgan/RealESRGAN_x4plus.pth
 
 COPY gpu/birefnet/download.py birefnet/download.py
 RUN python birefnet/download.py
@@ -42,6 +48,8 @@ COPY gpu/flux-schnell/download.py flux-schnell/download.py
 RUN python flux-schnell/download.py
 COPY gpu/kokoro/download.py kokoro/download.py
 RUN python kokoro/download.py
+COPY gpu/esrgan/download.py esrgan/download.py
+RUN python esrgan/download.py
 ENV HF_HUB_OFFLINE=1
 ENV TRANSFORMERS_OFFLINE=1
 
@@ -49,5 +57,6 @@ COPY gpu/birefnet/handler.py birefnet/handler.py
 COPY gpu/flux-schnell/handler.py flux-schnell/handler.py
 COPY gpu/wan-2.2-5b/handler.py wan-2.2-5b/handler.py
 COPY gpu/kokoro/handler.py kokoro/handler.py
+COPY gpu/esrgan/handler.py esrgan/handler.py
 ENV WORKER=birefnet
 CMD ["sh", "-c", "exec python -u /app/$WORKER/handler.py"]
