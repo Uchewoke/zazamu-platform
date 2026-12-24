@@ -1,0 +1,3 @@
+# Pins for the shared GPU image. accelerate/diffusers need torch>=2.6, so pip replaces the base image's
+# torch 2.5.1; pin the version every worker was tested on so rebuilds don't silently jump to a new release.
+torch==2.16.0

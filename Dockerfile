@@ -14,7 +14,12 @@ COPY gpu/birefnet/requirements.txt birefnet/requirements.txt
 COPY gpu/flux-schnell/requirements.txt flux-schnell/requirements.txt
 COPY gpu/wan-2.2-5b/requirements.txt wan-2.2-5b/requirements.txt
 COPY gpu/kokoro/requirements.txt kokoro/requirements.txt
-RUN pip install --no-cache-dir -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt
+COPY gpu/constraints.txt constraints.txt
+RUN pip install --no-cache-dir -c constraints.txt -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt
+# kokoro -> misaki[en] pulls in spaCy's transformer plugin, which spaCy imports on every load and which
+# calls torch.jit.script (gone in torch 2.16). Kokoro uses the small non-transformer model, so remove it.
+RUN pip uninstall -y spacy-curated-transformers curated-transformers curated-tokenizers \
+ && python -c "from kokoro import KPipeline; [KPipeline(lang_code=l, model=False) for l in 'ab']; print('Kokoro text pipelines load')"
 
 # Models baked into the image, pinned to reviewed Hugging Face commits. Update deliberately.
 ENV HF_HOME=/models
