@@ -103,7 +103,7 @@ def upscale_rgb(img: Image.Image) -> Image.Image:
 def encode(img: Image.Image, fmt: str):
     if fmt == "png":
         buf = io.BytesIO()
-        img.save(buf, "PNG", optimize=True)
+        img.save(buf, "PNG", compress_level=3)  # optimize=True took ~10 s on a 7 MP image for little gain
         if buf.tell() > MAX_OUTPUT_BYTES:
             raise UserError("The PNG result is too large; use output_format jpeg or a smaller scale")
         return buf.getvalue(), "image/png"
