@@ -33,6 +33,9 @@ REVISION = os.environ["WHISPER_MODEL_REVISION"]
 SR = 16000
 MAX_SECONDS = 600
 MAX_DOWNLOAD_BYTES = 100 * 1024 * 1024
+# Word timings make the model return every attention map (all 32 encoder layers) for each 30 s chunk:
+# ~3 GB per chunk in a batch. Batch 8 ran out of memory on a 20 GB GPU; 2 fits 16 GB cards.
+BATCH_SIZE = 2
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DTYPE = torch.float16 if DEVICE == "cuda" else torch.float32
@@ -194,8 +197,12 @@ def handler(job):
     if not language:
         language = detect_language(audio)
     t2 = time.time()
-    out = asr({"raw": audio, "sampling_rate": SR}, chunk_length_s=30, batch_size=8, return_timestamps="word",
-              generate_kwargs={"language": language, "task": "transcribe"})
+    try:
+        out = asr({"raw": audio, "sampling_rate": SR}, chunk_length_s=30, batch_size=BATCH_SIZE, return_timestamps="word",
+                  generate_kwargs={"language": language, "task": "transcribe"})
+    finally:
+        if DEVICE == "cuda":
+            torch.cuda.empty_cache()  # give the attention maps back before the next job
     t3 = time.time()
 
     words = clean_words(out.get("chunks") or [], duration)
