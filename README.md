@@ -85,6 +85,7 @@ GPU worker code lives in `gpu/<worker>/` (`handler.py`, `requirements.txt`, `dow
 | `zazamu/kokoro-tts` | `kokoro` | 16 GB | Baked into the image |
 | `zazamu/real-esrgan` | `esrgan` | 16 GB | Baked into the image (GitHub release, SHA-256 checked) |
 | `zazamu/whisper` | `whisper` | 16 GB | Baked into the image |
+| `zazamu/ace-step` | `ace-step` | 24 GB | RunPod cached model `ACE-Music/acestep-v15-xl-turbo-diffusers` (no token needed) |
 
 Handler contract:
 - Receives `job["input"]`: the customer input, already validated by the API.

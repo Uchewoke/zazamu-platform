@@ -1,0 +1,7 @@
+runpod>=1.7,<2
+# AceStepPipeline arrived in diffusers 0.38; transformers<5 (other workers) caps diffusers at 0.39 via huggingface-hub<1
+diffusers>=0.38,<1
+transformers>=4.51,<5
+accelerate>=1.0
+imageio-ffmpeg>=0.5
+numpy>=1.24
