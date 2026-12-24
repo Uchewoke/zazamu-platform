@@ -1,0 +1,6 @@
+runpod>=1.7,<2
+transformers>=4.42,<5
+huggingface_hub
+imageio-ffmpeg>=0.5
+requests>=2.31
+numpy>=1.24

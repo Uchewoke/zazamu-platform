@@ -5,7 +5,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { config } from "./config.js";
 import { claimNext, getModel, heartbeat, refund, requeueStuck, updateRequest, type RequestRow } from "./db.js";
-import { assertPublicUrl, fetchBytes, upload, UserError } from "./storage.js";
+import { assertPublicUrl, upload, UserError } from "./storage.js";
 import type { Provider } from "./providers/types.js";
 import { runpodProvider } from "./providers/runpod.js";
 import { localProvider } from "./providers/local.js";
@@ -15,9 +15,11 @@ const PROVIDERS: Record<string, Provider> = { runpod: runpodProvider, local: loc
 const EXT: Record<string, string> = {
   "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif",
   "video/mp4": "mp4", "video/webm": "webm", "audio/mpeg": "mp3", "audio/wav": "wav", "model/gltf-binary": "glb",
+  "application/x-subrip": "srt", "text/vtt": "vtt",
 };
 
-/** Copy every upstream file URL in the output to our storage, so customers only see our URLs. */
+/** Store every inline (data: URL) file in the output in our storage, so customers get normal URLs.
+ * Plain http(s) strings are left alone: outputs can contain user text (e.g. transcripts). */
 async function rehost(value: unknown, requestId: string, counter = { n: 0 }): Promise<unknown> {
   // Self-hosted GPU workers return files inline as data URLs (they hold no storage keys)
   const dataUrl = typeof value === "string" ? value.match(/^data:([\w.+-]+\/[\w.+-]+);base64,(.*)$/s) : null;
@@ -25,11 +27,6 @@ async function rehost(value: unknown, requestId: string, counter = { n: 0 }): Pr
     const buf = Buffer.from(dataUrl[2], "base64");
     if (buf.length > config.maxOutputBytes) throw new Error("Output file too large");
     return upload(`${requestId}/${counter.n++}.${EXT[dataUrl[1]] ?? "bin"}`, buf, dataUrl[1]);
-  }
-  if (typeof value === "string" && /^https?:\/\//.test(value) && !value.startsWith(config.storage.publicUrl)) {
-    const { buf, contentType } = await fetchBytes(value);
-    const ext = EXT[contentType] ?? value.split("?")[0].split(".").pop()?.slice(0, 5) ?? "bin";
-    return upload(`${requestId}/${counter.n++}.${ext}`, buf, contentType);
   }
   if (Array.isArray(value)) {
     const out = [];

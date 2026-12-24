@@ -84,6 +84,7 @@ GPU worker code lives in `gpu/<worker>/` (`handler.py`, `requirements.txt`, `dow
 | `zazamu/wan-2.2-5b` | `wan-2.2-5b` | 48 GB | RunPod model cache (no token needed); endpoint execution timeout 30 min |
 | `zazamu/kokoro-tts` | `kokoro` | 16 GB | Baked into the image |
 | `zazamu/real-esrgan` | `esrgan` | 16 GB | Baked into the image (GitHub release, SHA-256 checked) |
+| `zazamu/whisper` | `whisper` | 16 GB | Baked into the image |
 
 Handler contract:
 - Receives `job["input"]`: the customer input, already validated by the API.
