@@ -63,7 +63,7 @@ Models are rows in the `models` table; see `supabase/migrations/002_seed_models.
 
 - `id`: the public id customers call (`/api/v1/queue/<id>`)
 - `provider` + `upstream_id`: where it runs (RunPod endpoint id, or local handler name)
-- `price_unit` + `price_usd`: what customers pay (`request`, `image`, `megapixel`, `second`, `1k_characters`); `cost_usd`: what it costs you (for margin reports)
+- `price_unit` + `price_usd`: what customers pay (`request`, `image`, `megapixel`, `second`, `1k_characters`, `1k_tokens` — text models are billed up front for input characters / 4 + `max_tokens`); `cost_usd`: what it costs you (for margin reports)
 - `input_schema`: JSON Schema with `additionalProperties: false`, so customers can't pass upstream options you don't sell
 - `fixed_input`: values always sent upstream (e.g. a setting customers may not change)
 
@@ -86,6 +86,7 @@ GPU worker code lives in `gpu/<worker>/` (`handler.py`, `requirements.txt`, `dow
 | `zazamu/real-esrgan` | `esrgan` | 16 GB | Baked into the image (GitHub release, SHA-256 checked) |
 | `zazamu/whisper` | `whisper` | 16 GB | Baked into the image |
 | `zazamu/ace-step` | `ace-step` | 24 GB | RunPod cached model `ACE-Music/acestep-v15-xl-turbo-diffusers` (no token needed) |
+| `zazamu/qwen-text` | `qwen-text` | 16 GB | RunPod cached model `Qwen/Qwen3-4B-Instruct-2507` (no token needed) |
 
 Handler contract:
 - Receives `job["input"]`: the customer input, already validated by the API.

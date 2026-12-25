@@ -1,0 +1,4 @@
+runpod>=1.7,<2
+# Qwen3 architecture needs transformers 4.51+
+transformers>=4.51,<5
+accelerate>=1.0

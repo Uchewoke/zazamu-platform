@@ -6,6 +6,7 @@
 #   WORKER=esrgan        Real-ESRGAN x4plus image upscaling (2x/4x)  weights baked in
 #   WORKER=whisper       Whisper large-v3-turbo speech-to-text       weights baked in
 #   WORKER=ace-step      ACE-Step 1.5 XL Turbo text-to-music         weights from RunPod's model cache (endpoint "Model" field)
+#   WORKER=qwen-text     Qwen3-4B-Instruct-2507 text (ad copy)       weights from RunPod's model cache (endpoint "Model" field)
 # Lives at the repo root so RunPod's GitHub builder uses its defaults (Dockerfile path "Dockerfile", context = repo root).
 FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
 
@@ -20,8 +21,9 @@ COPY gpu/kokoro/requirements.txt kokoro/requirements.txt
 COPY gpu/esrgan/requirements.txt esrgan/requirements.txt
 COPY gpu/whisper/requirements.txt whisper/requirements.txt
 COPY gpu/ace-step/requirements.txt ace-step/requirements.txt
+COPY gpu/qwen-text/requirements.txt qwen-text/requirements.txt
 COPY gpu/constraints.txt constraints.txt
-RUN pip install --no-cache-dir -c constraints.txt -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt -r esrgan/requirements.txt -r whisper/requirements.txt -r ace-step/requirements.txt
+RUN pip install --no-cache-dir -c constraints.txt -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt -r esrgan/requirements.txt -r whisper/requirements.txt -r ace-step/requirements.txt -r qwen-text/requirements.txt
 # kokoro -> misaki[en] pulls in spaCy's transformer plugin, which spaCy imports on every load and which
 # calls torch.jit.script (gone in torch 2.16). Kokoro uses the small non-transformer model, so remove it.
 RUN pip uninstall -y spacy-curated-transformers curated-transformers curated-tokenizers \
@@ -50,6 +52,8 @@ ENV WHISPER_MODEL_REVISION=41f01f3fe87f28c78e2fbf8b568835947dd65ed9
 # ACE-Step: expected revision of the cached model (a mismatch is logged, not fatal)
 ENV ACESTEP_MODEL_ID=ACE-Music/acestep-v15-xl-turbo-diffusers
 ENV ACESTEP_MODEL_REVISION=200ba991ae448051e14b0183157e35c2d27c9fb0
+ENV QWEN_MODEL_ID=Qwen/Qwen3-4B-Instruct-2507
+ENV QWEN_MODEL_REVISION=cdbee75f17c01a7cc42f958dc650907174af0554
 
 COPY gpu/birefnet/download.py birefnet/download.py
 RUN python birefnet/download.py
@@ -73,5 +77,6 @@ COPY gpu/kokoro/handler.py kokoro/handler.py
 COPY gpu/esrgan/handler.py esrgan/handler.py
 COPY gpu/whisper/handler.py whisper/handler.py
 COPY gpu/ace-step/handler.py ace-step/handler.py
+COPY gpu/qwen-text/handler.py qwen-text/handler.py
 ENV WORKER=birefnet
 CMD ["sh", "-c", "exec python -u /app/$WORKER/handler.py"]

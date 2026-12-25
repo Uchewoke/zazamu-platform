@@ -8,7 +8,7 @@ export type Model = {
   description: string;
   category: string;
   provider: "runpod" | "local";
-  price_unit: "request" | "image" | "megapixel" | "second" | "1k_characters";
+  price_unit: "request" | "image" | "megapixel" | "second" | "1k_characters" | "1k_tokens";
   price_usd: number;
   input_schema: Record<string, unknown>;
   example_input: Record<string, unknown>;
@@ -88,6 +88,14 @@ export function unitsFor(model: Model, input: Record<string, unknown>): number {
       return Math.max(1, Number(input.duration ?? 5));
     case "1k_characters": // text-to-speech: per 1,000 characters of input text, rounded up to 10 characters
       return Math.max(0.01, Math.ceil(String(input.text ?? "").length / 10) / 100);
+    case "1k_tokens": { // text generation: charged up front for the most it can use (input estimated at 4 characters
+      // per token, plus max_tokens), per 1,000 tokens, rounded up to 10 tokens
+      const msgs = Array.isArray(input.messages) ? (input.messages as { content?: unknown }[]) : [];
+      const chars = String(input.prompt ?? "").length + String(input.system ?? "").length
+        + msgs.reduce((n, m) => n + String(m?.content ?? "").length, 0);
+      const tokens = Math.ceil(chars / 4) + Number(input.max_tokens ?? 512);
+      return Math.max(0.01, Math.ceil(tokens / 10) / 100);
+    }
   }
 }
 

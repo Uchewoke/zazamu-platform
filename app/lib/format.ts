@@ -1,4 +1,4 @@
-const UNIT_LABEL: Record<string, string> = { request: "request", image: "image", megapixel: "megapixel", second: "second of video", "1k_characters": "1,000 characters" };
+const UNIT_LABEL: Record<string, string> = { request: "request", image: "image", megapixel: "megapixel", second: "second of output", "1k_characters": "1,000 characters", "1k_tokens": "1,000 tokens" };
 
 export function usd(n: number) {
   const v = Number(n);
