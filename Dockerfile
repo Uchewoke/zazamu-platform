@@ -7,6 +7,7 @@
 #   WORKER=whisper       Whisper large-v3-turbo speech-to-text       weights baked in
 #   WORKER=ace-step      ACE-Step 1.5 XL Turbo text-to-music         weights from RunPod's model cache (endpoint "Model" field)
 #   WORKER=qwen-text     Qwen3-4B-Instruct-2507 text (ad copy)       weights from RunPod's model cache (endpoint "Model" field)
+#   WORKER=qwen-image-edit  Qwen-Image-Edit-2511 + 4-step Lightning   base from RunPod's model cache, LoRA baked in (80 GB GPU)
 # Lives at the repo root so RunPod's GitHub builder uses its defaults (Dockerfile path "Dockerfile", context = repo root).
 FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
 
@@ -22,8 +23,9 @@ COPY gpu/esrgan/requirements.txt esrgan/requirements.txt
 COPY gpu/whisper/requirements.txt whisper/requirements.txt
 COPY gpu/ace-step/requirements.txt ace-step/requirements.txt
 COPY gpu/qwen-text/requirements.txt qwen-text/requirements.txt
+COPY gpu/qwen-image-edit/requirements.txt qwen-image-edit/requirements.txt
 COPY gpu/constraints.txt constraints.txt
-RUN pip install --no-cache-dir -c constraints.txt -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt -r esrgan/requirements.txt -r whisper/requirements.txt -r ace-step/requirements.txt -r qwen-text/requirements.txt
+RUN pip install --no-cache-dir -c constraints.txt -r birefnet/requirements.txt -r flux-schnell/requirements.txt -r wan-2.2-5b/requirements.txt -r kokoro/requirements.txt -r esrgan/requirements.txt -r whisper/requirements.txt -r ace-step/requirements.txt -r qwen-text/requirements.txt -r qwen-image-edit/requirements.txt
 # kokoro -> misaki[en] pulls in spaCy's transformer plugin, which spaCy imports on every load and which
 # calls torch.jit.script (gone in torch 2.16). Kokoro uses the small non-transformer model, so remove it.
 RUN pip uninstall -y spacy-curated-transformers curated-transformers curated-tokenizers \
@@ -54,6 +56,13 @@ ENV ACESTEP_MODEL_ID=ACE-Music/acestep-v15-xl-turbo-diffusers
 ENV ACESTEP_MODEL_REVISION=200ba991ae448051e14b0183157e35c2d27c9fb0
 ENV QWEN_MODEL_ID=Qwen/Qwen3-4B-Instruct-2507
 ENV QWEN_MODEL_REVISION=cdbee75f17c01a7cc42f958dc650907174af0554
+# Qwen-Image-Edit: base from the model cache (expected revision; a mismatch is logged), Lightning LoRA baked in
+ENV QWEN_EDIT_MODEL_ID=Qwen/Qwen-Image-Edit-2511
+ENV QWEN_EDIT_MODEL_REVISION=6f3ccc0b56e431dc6a0c2b2039706d7d26f22cb9
+ENV QWEN_EDIT_LORA_REPO=lightx2v/Qwen-Image-Edit-2511-Lightning
+ENV QWEN_EDIT_LORA_FILE=Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors
+ENV QWEN_EDIT_LORA_REVISION=107d238d68b8387e32843d0b4a2e24ceb0d3ad86
+ENV QWEN_EDIT_LORA_PATH=/models/qwen-image-edit/lightning-4steps-bf16.safetensors
 
 COPY gpu/birefnet/download.py birefnet/download.py
 RUN python birefnet/download.py
@@ -67,6 +76,9 @@ COPY gpu/whisper/download.py whisper/download.py
 RUN python whisper/download.py
 # ACE-Step weights come from the model cache; just make sure the installed diffusers has its pipeline
 RUN python -c "from diffusers import AceStepPipeline; import diffusers; print('diffusers', diffusers.__version__, 'has AceStepPipeline')"
+COPY gpu/qwen-image-edit/download.py qwen-image-edit/download.py
+RUN python qwen-image-edit/download.py \
+ && python -c "import inspect; from diffusers import QwenImageEditPlusPipeline, QwenImageTransformer2DModel; import peft; assert 'zero_cond_t' in inspect.signature(QwenImageTransformer2DModel.__init__).parameters; print('Qwen-Image-Edit 2511 supported; peft', peft.__version__)"
 ENV HF_HUB_OFFLINE=1
 ENV TRANSFORMERS_OFFLINE=1
 
@@ -78,5 +90,6 @@ COPY gpu/esrgan/handler.py esrgan/handler.py
 COPY gpu/whisper/handler.py whisper/handler.py
 COPY gpu/ace-step/handler.py ace-step/handler.py
 COPY gpu/qwen-text/handler.py qwen-text/handler.py
+COPY gpu/qwen-image-edit/handler.py qwen-image-edit/handler.py
 ENV WORKER=birefnet
 CMD ["sh", "-c", "exec python -u /app/$WORKER/handler.py"]

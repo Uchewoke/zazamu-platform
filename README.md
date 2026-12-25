@@ -87,6 +87,7 @@ GPU worker code lives in `gpu/<worker>/` (`handler.py`, `requirements.txt`, `dow
 | `zazamu/whisper` | `whisper` | 16 GB | Baked into the image |
 | `zazamu/ace-step` | `ace-step` | 24 GB | RunPod cached model `ACE-Music/acestep-v15-xl-turbo-diffusers` (no token needed) |
 | `zazamu/qwen-text` | `qwen-text` | 16 GB | RunPod cached model `Qwen/Qwen3-4B-Instruct-2507` (no token needed) |
+| `zazamu/qwen-image-edit` | `qwen-image-edit` | 80 GB | RunPod cached model `Qwen/Qwen-Image-Edit-2511` (no token needed); 4-step Lightning LoRA baked in |
 
 Handler contract:
 - Receives `job["input"]`: the customer input, already validated by the API.

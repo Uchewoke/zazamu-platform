@@ -1,0 +1,8 @@
+runpod>=1.7,<2
+diffusers>=0.38,<1
+transformers>=4.51,<5
+accelerate>=1.0
+peft>=0.17,<1
+safetensors>=0.4
+requests>=2.31
+pillow>=10
